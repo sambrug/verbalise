@@ -51,7 +51,7 @@ xcodeproj:
 # Catches variant-only compile breaks without waiting for an Xcode build.
 # It cannot produce a submittable app — that is mas-archive's job.
 mas-build:
-	swift build -Xswiftc -DAPPSTORE
+	. scripts/clt-sdk.sh; swift build -Xswiftc -DAPPSTORE
 
 # The submission path: an Xcode archive of the VerbaliseMAS target. Open the
 # result in Xcode's Organizer (or drag it onto Xcode) to sign with the real

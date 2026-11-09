@@ -25,6 +25,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=clt-sdk.sh
+source scripts/clt-sdk.sh
 
 CLT_FRAMEWORKS="/Library/Developer/CommandLineTools/Library/Developer/Frameworks"
 ACTIVE_DEVELOPER_DIR="$(xcode-select -p 2>/dev/null || true)"
@@ -37,12 +39,20 @@ case "$ACTIVE_DEVELOPER_DIR" in
             echo "  sudo xcode-select -s /Applications/Xcode.app" >&2
             exit 1
         fi
-        exec swift test \
-            -Xswiftc -F -Xswiftc "$CLT_FRAMEWORKS" \
-            -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays \
-            -Xlinker -F -Xlinker "$CLT_FRAMEWORKS" \
-            -Xlinker -rpath -Xlinker "$CLT_FRAMEWORKS" \
-            "$@"
+        # Build the test bundle on its own, then run it without rebuilding.
+        # A plain `swift test` builds every target, and the app target's
+        # DEBUG-only #Preview needs PreviewsMacros, a plugin only Xcode ships.
+        # The tests never touch the app target, so it is simply not built.
+        # Native build system: the default one compiles the tests' macros
+        # against plugins it cannot find under the CLT either.
+        CLT_FLAGS=(
+            -Xswiftc -F -Xswiftc "$CLT_FRAMEWORKS"
+            -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays
+            -Xlinker -F -Xlinker "$CLT_FRAMEWORKS"
+            -Xlinker -rpath -Xlinker "$CLT_FRAMEWORKS"
+        )
+        swift build --build-system native --product VerbalisePackageTests "${CLT_FLAGS[@]}"
+        exec swift test --build-system native --skip-build "${CLT_FLAGS[@]}" "$@"
         ;;
     *)
         # Xcode is active: it ships a complete Swift Testing, overlay included.

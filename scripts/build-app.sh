@@ -14,6 +14,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 REPO_ROOT="$(pwd)"
+# shellcheck source=clt-sdk.sh
+source scripts/clt-sdk.sh
 
 CONFIG="${CONFIG:-release}"
 APP_NAME="Verbalise"
