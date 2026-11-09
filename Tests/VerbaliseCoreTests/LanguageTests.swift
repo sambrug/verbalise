@@ -56,7 +56,7 @@ struct LanguageTests {
 
     // MARK: - What it means to the engine
 
-    @Test("Automatic asks Whisper to detect, rather than requesting a language")
+    @Test("Automatic asks the model to detect, rather than requesting a language")
     func automaticMeansNoLanguage() {
         var settings = Settings()
         settings.language = Language.automaticCode

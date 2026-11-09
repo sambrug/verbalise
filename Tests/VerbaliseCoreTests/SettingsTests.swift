@@ -8,7 +8,7 @@ struct SettingsTests {
     @Test("Defaults match config.example.yaml")
     func defaultsMatchExampleConfig() {
         let s = Settings()
-        #expect(s.transcriptionModel == .balanced)
+        #expect(s.transcriptionModel == .parakeet)
         #expect(s.triggerKey == "alt_r+shift_r")
         #expect(s.language == "en")
         #expect(s.minDuration == 0.5)
@@ -29,10 +29,10 @@ struct SettingsTests {
         #expect(s.advanced.clipboardRestoreDelay == 1.5)
     }
 
-    // Legacy Python model-key compatibility is covered in
-    // WhisperKitModelMapTests, which exercises it through Decodable — the
-    // path a real config actually takes. Raw-value lookup deliberately does
-    // not accept the old names.
+    // Retired model names (the old Whisper tiers and the Python's eight keys)
+    // are covered in ModelMigrationTests, which exercises them through
+    // Decodable — the path a real config actually takes. Raw-value lookup
+    // deliberately does not accept the old names.
 
     @Test("An empty config file yields all defaults")
     func emptyConfigYieldsDefaults() throws {
@@ -54,7 +54,7 @@ struct SettingsTests {
         #expect(s.soundEnabled == true)
         #expect(s.advanced.fastTypingMaxChars == 200)
         // Untouched keys keep their documented defaults.
-        #expect(s.transcriptionModel == .balanced)
+        #expect(s.transcriptionModel == .parakeet)
         #expect(s.advanced.clipboardRestoreDelay == 1.5)
         #expect(s.advanced.trimSilenceEnabled == true)
     }
@@ -89,7 +89,7 @@ struct SettingsTests {
     @Test("Settings round-trip through JSON")
     func roundTrip() throws {
         var s = Settings()
-        s.transcriptionModel = .accurate
+        s.transcriptionModel = .whisperTurbo
         s.triggerKey = "ctrl_r"
         s.vocabulary = ["FNOL", "Kubernetes"]
         s.phoneticCorrections = ["ethanol": "FNOL"]
@@ -98,6 +98,34 @@ struct SettingsTests {
 
         let data = try JSONEncoder().encode(s)
         #expect(try JSONDecoder().decode(Settings.self, from: data) == s)
+    }
+
+    @Test("Every model survives a round trip under its config name")
+    func everyModelRoundTrips() throws {
+        // Parakeet and Whisper Turbo are available on every Mac, so they come
+        // back as written; Apple's depends on the Mac and is covered with the
+        // migration tests.
+        for model in [TranscriptionModel.parakeet, .whisperTurbo] {
+            var s = Settings()
+            s.transcriptionModel = model
+            let data = try JSONEncoder().encode(s)
+            let object = try #require(
+                try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            )
+            #expect(object["transcription_model"] as? String == model.rawValue)
+            #expect(try JSONDecoder().decode(Settings.self, from: data) == s)
+        }
+    }
+
+    @Test("A model chosen with an unsupported language is left as the person set it")
+    func modelAndLanguageAreNotReconciledOnLoad() throws {
+        // Reconciling is the picker's job (select(model:)); a config that
+        // already names a current model is the person's own choice, and
+        // loading it must not rewrite it.
+        let json = Data(#"{"transcription_model":"parakeet","language":"ja"}"#.utf8)
+        let s = try JSONDecoder().decode(Settings.self, from: json)
+        #expect(s.transcriptionModel == .parakeet)
+        #expect(s.language == "ja")
     }
 
     @Test("Encoded keys use the Python config names")
@@ -180,19 +208,22 @@ struct SettingsTests {
 
     // MARK: - Derived values
 
-    @Test("The configured language is honoured on every tier")
-    func languageHonouredOnEveryTier() {
+    @Test("The configured language is honoured on every model")
+    func languageHonouredOnEveryModel() {
         // The Python clamped its distil models to English because they were
-        // English-only builds (legacy-python/daemon.py:1078). None of the three tiers is,
-        // so a user who sets a language must get it whichever tier they pick.
+        // English-only builds (legacy-python/daemon.py:1078). None of the three
+        // models is, so effectiveLanguage never overrides the setting; whether
+        // a model can do the language is the picker's question, answered by
+        // select(model:).
         var s = Settings()
         s.language = "fr"
 
-        for tier in TranscriptionModel.allCases {
-            s.transcriptionModel = tier
-            #expect(s.effectiveLanguage == "fr", "\(tier) should honour the language")
+        for model in TranscriptionModel.allCases {
+            s.transcriptionModel = model
+            #expect(s.effectiveLanguage == "fr", "\(model) should honour the language")
         }
     }
+
 
     @Test("Phonetic corrections are exposed in a deterministic order")
     func phoneticCorrectionsDeterministic() {

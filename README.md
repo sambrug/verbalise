@@ -59,8 +59,11 @@ again.
 | Vocabulary | Terms to favour, and corrections for words it mishears |
 | Permissions | The three grants |
 
-Three models are available: Fast (Whisper Small), Balanced (Large v3 Turbo)
-and Accurate (Large v3). Models download and compile in the background, and
+Three models are available: Built-in (Apple SpeechAnalyzer, macOS 26 and
+later), Fast and accurate (NVIDIA Parakeet TDT 0.6B v3, included with the app)
+and All languages (OpenAI Whisper Large v3 Turbo). Built-in and Fast and
+accurate cover fewer languages; the language picker greys out the rest while
+either is selected. Models download and compile in the background, and
 switching to one that isn't ready yet is safe: dictation keeps using the
 current model and swaps over on its own the moment the new one is ready.
 Cancelling that download puts the selection back where it was.
@@ -168,3 +171,5 @@ needed for an App Store archive.
 |---|---|
 | [WhisperKit](https://github.com/argmaxinc/WhisperKit) | MIT, © 2024 argmax, inc. |
 | Whisper models | MIT, © OpenAI |
+| [FluidAudio](https://github.com/FluidInference/FluidAudio) | Apache 2.0, © FluidInference |
+| [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) models, Core ML conversions by [FluidInference](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) | CC BY 4.0, © NVIDIA |

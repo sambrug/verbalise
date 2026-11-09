@@ -164,7 +164,7 @@ public actor ModelDownloader {
         tasks[model] = nil
         inFlight.removeValue(forKey: model)
         if case .failure(let error) = result, !(error is CancellationError) {
-            log("model: download of \(model.rawValue) failed — \(error.localizedDescription)")
+            log("model: download of \(model.logName) failed — \(error.localizedDescription)")
         }
         onChange(inFlight)
     }

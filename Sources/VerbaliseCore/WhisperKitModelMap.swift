@@ -1,30 +1,39 @@
 import Foundation
 
-/// Maps the three tiers to models Argmax actually publishes (plan §7).
+/// Where each model's files live on disk.
 ///
-/// Resolved against the live listing of `argmaxinc/whisperkit-coreml` on
-/// 2026-08-14, not guessed.
-///
-/// The compressed builds are chosen deliberately for `fast` and `balanced`.
-/// Argmax publishes both a full-precision folder and a size-suffixed
-/// compressed one for most variants, and the full-precision `turbo` is ~3 GB
-/// against the compressed build's ~954 MB. For a menu bar app where nobody can
-/// dictate until the download finishes, a third of the download for marginally
-/// lower accuracy is the right trade. `accurate` is the exception: it exists
-/// precisely for people who will wait.
+/// The Whisper folder was resolved against the live listing of
+/// `argmaxinc/whisperkit-coreml` on 2026-08-14: the compressed Turbo build,
+/// ~954 MB against the full-precision ~3 GB, for marginally lower accuracy.
+/// The Parakeet folder is the one FluidAudio downloads the
+/// `FluidInference/parakeet-tdt-0.6b-v3-coreml` repository into — its
+/// `folderName`, without the `-coreml` suffix — and the name the bundled copy
+/// is staged under, so both load through the same path.
 extension TranscriptionModel {
 
-    /// The WhisperKit model folder name.
-    ///
-    /// Non-optional now that every tier maps: the old eight-key set had
-    /// `distil-medium`, which Argmax does not publish in any form and which
-    /// had to be surfaced as permanently unavailable. Collapsing to three
-    /// tiers removed that dead entry rather than leaving it greyed out.
-    public var whisperKitModelName: String {
+    /// The WhisperKit variant behind `whisperTurbo`.
+    public static let whisperTurboVariant = "openai_whisper-large-v3_turbo_954MB"
+
+    /// Whisper folders earlier versions downloaded for the retired Fast and
+    /// Accurate tiers. Deleted on launch: nothing uses them any more, and the
+    /// Accurate one alone is three gigabytes.
+    public static let retiredWhisperVariants = [
+        "openai_whisper-small_216MB",
+        "openai_whisper-large-v3",
+    ]
+
+    /// The model's folder name, or nil for Apple's model, whose files macOS
+    /// manages itself.
+    public var folderName: String? {
         switch self {
-        case .fast: "openai_whisper-small_216MB"
-        case .balanced: "openai_whisper-large-v3_turbo_954MB"
-        case .accurate: "openai_whisper-large-v3"
+        case .appleSpeech: nil
+        case .parakeet: "parakeet-tdt-0.6b-v3"
+        case .whisperTurbo: Self.whisperTurboVariant
         }
     }
+
+    /// Whether the model has files of ours on disk at all — false only for
+    /// Apple's model, which is always "downloaded" as far as the list is
+    /// concerned.
+    public var hasOwnFiles: Bool { folderName != nil }
 }

@@ -1,6 +1,5 @@
 import Foundation
 import VerbaliseCore
-import WhisperKit
 
 /// The files a compile expects on disk went missing between steps — the model
 /// was removed, or a download turned out to be incomplete. Rare, but the
@@ -14,40 +13,35 @@ struct ModelFilesMissingError: LocalizedError {
 
 extension ModelPreparer {
 
-    /// The real compile queue, wired to WhisperKit and the preparation stamp.
-    ///
-    /// `prewarm` without `load` walks every model component through CoreML —
-    /// which is what populates macOS's compile cache — and drops each one as
-    /// it goes, so compiling a three-gigabyte tier does not hold three
-    /// gigabytes alongside whatever dictation is using. The stamp is the
-    /// durable output, the same one the engine checks before promising a fast
-    /// load.
+    /// The real preparation queue: the one-off Neural Engine compile for
+    /// Parakeet and Whisper, and Apple's language assets for the built-in
+    /// model. The stamp is the durable output, the same one the engine checks
+    /// before promising a fast load.
     public static func live(
         onChange: @escaping @Sendable (Set<TranscriptionModel>) -> Void = { _ in }
     ) -> ModelPreparer {
         ModelPreparer(
             isPrepared: { TranscriptionEngine.isPrepared($0) },
             compile: { model in
-                let variant = model.whisperKitModelName
-                guard let folder = TranscriptionEngine.existingFolder(for: variant) else {
-                    throw ModelFilesMissingError(model: model)
+                log("model: preparing \(model.logName) for first use")
+                let started = Diagnostics.now
+                switch model {
+                case .appleSpeech:
+                    guard #available(macOS 26, *) else { throw ModelFilesMissingError(model: model) }
+                    try await AppleSpeechBackend.prepare()
+                case .parakeet, .whisperTurbo:
+                    guard let name = model.folderName,
+                          let folder = ModelStorage.existingFolder(for: model) else {
+                        throw ModelFilesMissingError(model: model)
+                    }
+                    if model == .parakeet {
+                        try await ParakeetBackend.compile(folder: folder)
+                    } else {
+                        try await WhisperBackend.compile(folder: folder)
+                    }
+                    ModelPreparationStamp.recordPrepared(variant: name, folder: folder)
                 }
-                log("model: compiling \(variant) for the Neural Engine")
-                let started = Date()
-                let config = WhisperKitConfig(
-                    modelFolder: folder.path,
-                    verbose: false,
-                    logLevel: .error,
-                    prewarm: true,
-                    load: false,
-                    download: false
-                )
-                _ = try await WhisperKit(config)
-                ModelPreparationStamp.recordPrepared(variant: variant, folder: folder)
-                log(String(
-                    format: "model: %@ compiled in %.2fs",
-                    variant, Date().timeIntervalSince(started)
-                ))
+                log(String(format: "model: %@ prepared in %.2fs", model.logName, Diagnostics.now - started))
             },
             onChange: onChange
         )

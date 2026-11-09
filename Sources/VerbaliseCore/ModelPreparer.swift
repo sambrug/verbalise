@@ -98,7 +98,7 @@ public actor ModelPreparer {
         tasks[model] = nil
         inFlight.remove(model)
         if case .failure(let error) = result {
-            log("model: preparing \(model.rawValue) failed — \(error.localizedDescription)")
+            log("model: preparing \(model.logName) failed — \(error.localizedDescription)")
         }
         onChange(inFlight)
     }

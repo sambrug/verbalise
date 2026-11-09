@@ -23,14 +23,21 @@ enum VerbaliseApp {
         // sandboxed network path works without having to discover a failure
         // part-way through someone's first dictation.
         if CommandLine.arguments.contains("--warm-model") {
-            warmModel()
+            warmModel(nil)
+            return
+        }
+
+        // The same, for the model that ships inside the app regardless of the
+        // configured one: what scripts/fetch-default-model.sh stages.
+        if CommandLine.arguments.contains("--warm-bundled-model") {
+            warmModel(.bundled)
             return
         }
 
         // Lets scripts/fetch-default-model.sh find the folder to stage without
         // duplicating the mapping in shell, where it would silently drift.
         if CommandLine.arguments.contains("--print-bundled-variant") {
-            print(TranscriptionModel.bundled.whisperKitModelName)
+            print(TranscriptionModel.bundled.folderName ?? "")
             return
         }
 
@@ -54,9 +61,10 @@ enum VerbaliseApp {
         }
     }
 
-    private static func warmModel() {
-        let settings = SettingsStore()?.load().settings ?? Settings()
-        let variant = settings.transcriptionModel.whisperKitModelName
+    private static func warmModel(_ override: TranscriptionModel?) {
+        var settings = SettingsStore()?.load().settings ?? Settings()
+        if let override { settings.transcriptionModel = override }
+        let variant = settings.transcriptionModel.logName
         print("Warming \(settings.transcriptionModel.displayName) (\(variant), "
               + "~\(settings.transcriptionModel.approximateDownloadSize))…")
 

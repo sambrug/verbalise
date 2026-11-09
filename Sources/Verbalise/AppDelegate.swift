@@ -184,7 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // a re-click of Download, the next launch. But it must be seen:
             // inline on the tier's row, and — when it blocks the model the
             // user is waiting on — as the menu's alert row too.
-            log("model: provisioning \(model.rawValue) failed — \(failure)")
+            log("model: provisioning \(model.logName) failed — \(failure)")
             modelFailures[model] = failure
             if model == settings.transcriptionModel {
                 menu?.show(alert: "Couldn't get \(model.displayName) ready — \(failure)")
@@ -244,7 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         activationPending = false
         activeModel = selected
-        log("model: switching dictation to \(selected.rawValue)")
+        log("model: switching dictation to \(selected.logName)")
         syncEngine(thenLoad: true)
         refreshStatusLine()
         SettingsWindow.refreshIfOpen()
@@ -342,6 +342,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // its progress in the menu and gates the trigger key until it's done.
         provision(settings.transcriptionModel)
         startIdleTimer()
+
+        // Delete the retired Whisper tiers' files and learn which languages
+        // Apple's model handles, then redraw Settings in case it is open: the
+        // Built-in row and the greyed-out languages depend on the answer.
+        Task {
+            await TranscriptionEngine.launchHousekeeping()
+            // A Mac whose hardware turns out not to run Apple's model, with
+            // it selected: move to the model that serves the language, as a
+            // config migration would have if the answer had been known then.
+            if !settings.transcriptionModel.isAvailable {
+                var moved = settings
+                moved.select(model: TranscriptionModel.parakeet.supports(language: settings.language)
+                             ? .parakeet : .whisperTurbo)
+                log("config: \(settings.transcriptionModel.logName) unavailable on this Mac, moving to \(moved.transcriptionModel.logName)")
+                apply(settings: moved)
+            }
+            SettingsWindow.refreshIfOpen()
+        }
     }
 
     private func startIdleTimer() {
@@ -456,7 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // no previous model to keep dictating with, so if it needs work the
         // trigger key gates until the pipeline finishes, exactly as before.
         activeModel = settings.transcriptionModel
-        log("config: model=\(settings.transcriptionModel.rawValue) trigger=\(settings.triggerKey)")
+        log("config: model=\(settings.transcriptionModel.logName) trigger=\(settings.triggerKey)")
     }
 
     private func loadStats() {

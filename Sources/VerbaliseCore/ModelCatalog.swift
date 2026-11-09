@@ -148,7 +148,7 @@ public struct ModelRow: Equatable, Sendable {
 /// -- can be tested without a window.
 public enum ModelCatalog {
 
-    /// One row per tier, in a fixed order.
+    /// One row per model available on this Mac, in a fixed order.
     ///
     /// - Parameters:
     ///   - active: the model dictation uses right now. Usually the selected
@@ -174,7 +174,7 @@ public enum ModelCatalog {
         compiling: Set<TranscriptionModel> = [],
         failures: [TranscriptionModel: String] = [:]
     ) -> [ModelRow] {
-        TranscriptionModel.allCases.map { model in
+        TranscriptionModel.available.map { model in
             ModelRow(
                 model: model,
                 availability: availability(

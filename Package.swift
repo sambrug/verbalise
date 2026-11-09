@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.1
 //
 // Verbalise — on-device dictation for macOS.
 //
@@ -33,6 +33,15 @@ let package = Package(
         // the model-name mapping in TranscriptionEngine is tied to what a
         // specific release publishes.
         .package(url: "https://github.com/argmaxinc/WhisperKit", exact: "1.1.0"),
+        // FluidAudio runs NVIDIA's Parakeet on the Neural Engine. Pinned for
+        // the same reason as WhisperKit: the model folder names and the
+        // vocabulary-boosting API are tied to a specific release. `traits: []`
+        // opts out of its text-to-speech, speaker-diarisation and
+        // text-normalisation extras, none of which Verbalise uses -- they are
+        // a prebuilt binary and several megabytes of resources the app would
+        // otherwise ship for nothing. Trait syntax is why the tools version
+        // above is 6.1.
+        .package(url: "https://github.com/FluidInference/FluidAudio", exact: "0.18.3", traits: []),
     ],
     targets: [
         // All logic lives here so the test target can reach it. The plan's
@@ -50,6 +59,7 @@ let package = Package(
             dependencies: [
                 "VerbaliseCore",
                 .product(name: "WhisperKit", package: "WhisperKit"),
+                .product(name: "FluidAudio", package: "FluidAudio"),
             ]
         ),
 

@@ -342,8 +342,9 @@ final class SettingsModel: ObservableObject {
         // Choosing a model you do not have is a request for it: the apply
         // path stages the switch, provisions the tier (download, then
         // compile), and swaps dictation over the moment it is ready. Nothing
-        // extra to kick here.
-        change { $0.transcriptionModel = model }
+        // extra to kick here. `select(model:)` also resets a language the new
+        // model cannot transcribe back to Automatic.
+        change { $0.select(model: model) }
     }
 
     func setLaunchesAtLogin(_ enabled: Bool) {

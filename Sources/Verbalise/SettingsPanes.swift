@@ -424,16 +424,29 @@ private struct SpeechModelPane: View {
                     set: { new in model.change { $0.language = new } }
                 )) {
                     ForEach(languages) { language in
+                        // Greyed out rather than hidden, so the list reads the
+                        // same whichever model is selected and the caption
+                        // below explains the gaps.
                         Text(language.name).tag(language.code)
+                            .disabled(!selectedModel.supports(language: language.code))
                     }
                 }
             } footer: {
-                Text("Automatic detects the language as you speak. "
-                     + "Choosing one is more accurate.")
-                .settingsFootnote()
+                Text(languageFootnote).settingsFootnote()
             }
         }
         .paneStyle()
+    }
+
+    /// The selection, not the active model: the picker describes what you
+    /// chose, even while a switch to it is still downloading.
+    private var selectedModel: TranscriptionModel { model.settings.transcriptionModel }
+
+    private var languageFootnote: String {
+        let base = "Automatic detects the language as you speak. Choosing one is more accurate."
+        return selectedModel.hasLimitedLanguages
+            ? base + " For more languages, select a different model."
+            : base
     }
 
     /// The common set, plus whatever the config already names -- a hand-edited
@@ -957,12 +970,12 @@ private extension SettingsModel {
 private final class PreviewDelegate: SettingsDelegate {
     var currentSettings = VerbaliseCore.Settings()
     var currentStats = UsageStats(totalWords: 12_480, totalRecordings: 312)
-    var activeTranscriptionModel: TranscriptionModel = .balanced
+    var activeTranscriptionModel: TranscriptionModel = .parakeet
 
     /// Enough variety to see every row state at once: one in use, one
     /// downloading, one absent.
-    var downloadedModels: Set<TranscriptionModel> = [.balanced]
-    var modelDownloads: [TranscriptionModel: Double?] = [.accurate: 0.62]
+    var downloadedModels: Set<TranscriptionModel> = [.parakeet]
+    var modelDownloads: [TranscriptionModel: Double?] = [.whisperTurbo: 0.62]
     var removableModels: Set<TranscriptionModel> = []
     var compilingModels: Set<TranscriptionModel> = []
     var modelFailures: [TranscriptionModel: String] = [:]

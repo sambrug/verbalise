@@ -3,13 +3,12 @@
 # Download the bundled speech model into Resources/Models so build-app.sh can
 # copy it into the .app (plan §4).
 #
-# The app ships with exactly one model — the "balanced" tier — so a fresh
-# install can dictate immediately instead of waiting on a download. The other
-# two tiers download on demand the first time they are selected, which is why
-# only one is fetched here: bundling all three would triple the package for
-# models most users will never pick.
+# The app ships with exactly one model — Parakeet, "Fast and accurate" — so a
+# fresh install can dictate immediately instead of waiting on a download.
+# Whisper Turbo downloads on demand the first time it is selected, and Apple's
+# model is part of macOS, which is why only one is fetched here.
 #
-# The download itself goes through the app's own code path (--warm-model) so
+# The download itself goes through the app's own code path (--warm-bundled-model) so
 # this script cannot drift from what the app does at runtime. That also means
 # it exercises the sandboxed download, not a separate curl.
 #
@@ -23,14 +22,14 @@ cd "$(dirname "$0")/.."
 APP="build/Verbalise.app"
 BINARY="$APP/Contents/MacOS/Verbalise"
 DEST="Resources/Models"
-CONTAINER="$HOME/Library/Containers/com.sambruggen.verbalise/Data/Library/Application Support/Models/models/argmaxinc/whisperkit-coreml"
+CONTAINER="$HOME/Library/Containers/com.sambruggen.verbalise/Data/Library/Application Support/Models/models/FluidInference"
 
 if [ ! -x "$BINARY" ]; then
     echo "error: $BINARY not found. Run ./Scripts/build-app.sh first." >&2
     exit 1
 fi
 
-# Roughly 1GB, and a full disk mid-download leaves a partial model behind.
+# Roughly 500MB, and a full disk mid-download leaves a partial model behind.
 AVAILABLE_GB=$(df -g . | awk 'NR==2 {print $4}')
 if [ "${AVAILABLE_GB:-0}" -lt 5 ]; then
     echo "error: only ${AVAILABLE_GB}GB free; need at least 5GB headroom." >&2
@@ -38,7 +37,7 @@ if [ "${AVAILABLE_GB:-0}" -lt 5 ]; then
 fi
 
 echo "==> Downloading the bundled model via the app's own path..."
-"$BINARY" --warm-model
+"$BINARY" --warm-bundled-model
 
 VARIANT=$("$BINARY" --print-bundled-variant)
 SOURCE="$CONTAINER/$VARIANT"

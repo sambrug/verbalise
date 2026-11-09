@@ -183,7 +183,7 @@ public actor DictationController {
         audioCallbacks = 0
         maxAudioGap = 0
         chunkScanSeconds = 0
-        log("dictation: start model=\(settings.transcriptionModel.rawValue) language=\(settings.effectiveLanguage ?? "auto") vocabulary_terms=\(settings.vocabulary.count) corrections=\(settings.phoneticCorrections.count) streaming=\(settings.advanced.streamingTranscribeEnabled) trim=\(settings.advanced.trimSilenceEnabled) sample_rate=\(settings.sampleRate) \(Diagnostics.systemState)")
+        log("dictation: start model=\(settings.transcriptionModel.logName) language=\(settings.effectiveLanguage ?? "auto") vocabulary_terms=\(settings.vocabulary.count) corrections=\(settings.phoneticCorrections.count) streaming=\(settings.advanced.streamingTranscribeEnabled) trim=\(settings.advanced.trimSilenceEnabled) sample_rate=\(settings.sampleRate) \(Diagnostics.systemState)")
         streamer = settings.advanced.streamingTranscribeEnabled
             ? StreamingTranscriber(transcriber: transcriber, context: trace, sampleRate: settings.sampleRate)
             : nil

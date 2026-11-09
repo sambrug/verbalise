@@ -1,92 +1,120 @@
 import Foundation
 
-/// Speech model choice, as three tiers rather than the Python's eight keys
-/// (legacy-python/daemon.py:51).
+/// Speech model choice: three models, one per engine.
 ///
-/// A deliberate divergence from plan §4, which asked for the eight keys
-/// preserved. Those eight existed because MLX published that many; WhisperKit's
-/// CoreML builds do not line up with them one-for-one, and several would have
-/// been near-duplicates or unavailable — `distil-medium.en` is not published at
-/// all. Three tiers the user can reason about beat eight where two are broken.
+/// Replaces the earlier Fast / Balanced / Accurate ladder of Whisper sizes.
+/// Parakeet is both quicker and more accurate than every Whisper size on the
+/// languages it covers, so a speed-versus-accuracy ladder no longer described
+/// the choice; what separates the three now is where the model comes from and
+/// which languages it handles.
 ///
-/// `balanced` is the default and the one shipped inside the app bundle; the
-/// other two download on demand, so the package carries one model rather than
-/// three.
+/// `parakeet` is the default and the one shipped inside the app bundle.
+/// `appleSpeech` is part of macOS 26 and downloads nothing of ours;
+/// `whisperTurbo` downloads on demand for languages Parakeet does not cover.
+///
+/// The raw values are what the config file stores. They name the engine rather
+/// than the tier label, so a later copy change never invalidates a config.
 public enum TranscriptionModel: String, CaseIterable, Codable, Sendable {
-    case fast
-    case balanced
-    case accurate
+    case appleSpeech = "apple_speech"
+    case parakeet
+    case whisperTurbo = "whisper_turbo"
 
     public var displayName: String {
         switch self {
-        case .fast: "Fast"
-        case .balanced: "Balanced"
-        case .accurate: "Accurate"
+        case .appleSpeech: "Built-in"
+        case .parakeet: "Fast and accurate"
+        case .whisperTurbo: "All languages"
         }
     }
 
-    /// Roughly what the download costs. The two smaller tiers state their size
-    /// in the WhisperKit repo's own filename; `large-v3` does not, and 3 GB is
-    /// what it measured on disk.
+    /// Roughly what the download costs. Parakeet's figure is the sum of the
+    /// four files FluidAudio fetches for v3 (preprocessor, 6-bit encoder,
+    /// decoder, joint) as listed on Hugging Face on 2026-11-08; Whisper's is in
+    /// the WhisperKit folder name. Apple's model is part of macOS, so zero.
     public var approximateDownloadBytes: Int64 {
         switch self {
-        case .fast: 216_000_000
-        case .balanced: 954_000_000
-        case .accurate: 3_000_000_000
+        case .appleSpeech: 0
+        case .parakeet: 483_000_000
+        case .whisperTurbo: 954_000_000
         }
     }
 
     /// Shown next to the name so the download cost is visible before choosing.
+    /// A bare hyphen for the model that has no download of its own.
     public var approximateDownloadSize: String {
-        ModelCatalog.sizeText(approximateDownloadBytes)
+        approximateDownloadBytes == 0 ? "-" : ModelCatalog.sizeText(approximateDownloadBytes)
     }
 
-    /// The underlying model, for the row that already says what the tier is
-    /// for.
-    ///
-    /// Named in full. An earlier version dropped "Whisper" as redundant --
-    /// the same word on all three lines, distinguishing nothing -- which was
-    /// true of the list read as a list and wrong for the reader it is there
-    /// for. "Small" alone says nothing to someone who does not already know
-    /// what is under the app; "Whisper Small" tells them what to search for.
+    /// The underlying model's full name, for the row that already says what
+    /// the tier is for. Full names because they are what someone would search
+    /// for to learn more, and the tier labels say nothing about the engine.
     public var variantName: String {
         switch self {
-        case .fast: "Whisper Small"
-        case .balanced: "Whisper Large v3 Turbo"
-        case .accurate: "Whisper Large v3"
+        case .appleSpeech: "Apple SpeechAnalyzer"
+        case .parakeet: "NVIDIA Parakeet TDT 0.6B v3"
+        case .whisperTurbo: "OpenAI Whisper Large v3 Turbo"
         }
     }
 
-    /// One clause, same shape for every tier, naming the trade being made.
-    ///
-    /// The three are written to be read against each other -- a user picking
-    /// between them is comparing, so parallel phrasing does the comparing for
-    /// them. An earlier version described `balanced` as "Included with the app",
-    /// which answered a question nobody was asking and left the tier that most
-    /// people should choose as the only one not saying how it performs.
+    /// One clause naming what the model is for, read against the other two.
     public var summary: String {
         switch self {
-        case .fast: "Quickest, least accurate"
-        case .balanced: "Balance of speed and accuracy"
-        case .accurate: "Most accurate, slowest"
+        case .appleSpeech: "Fast and native macOS"
+        case .parakeet: "Quickest and most accurate"
+        case .whisperTurbo: "Every language, slower"
+        }
+    }
+
+    /// The identifier logs use: which engine, and which model inside it.
+    /// Stable across copy changes, so log lines stay greppable.
+    public var logName: String {
+        switch self {
+        case .appleSpeech: "apple-speechanalyzer"
+        case .parakeet: "parakeet-tdt-0.6b-v3"
+        case .whisperTurbo: Self.whisperTurboVariant
         }
     }
 
     /// The model that ships inside the bundle.
-    public static let bundled: TranscriptionModel = .balanced
+    public static let bundled: TranscriptionModel = .parakeet
 
-    /// Accepts the Python app's eight key names as aliases.
+    /// Whether the model can run on this Mac. Apple's speech model is part of
+    /// macOS 26; on anything older the row is not shown at all rather than
+    /// offered and then refused.
+    public var isAvailable: Bool {
+        switch self {
+        case .appleSpeech:
+            ProcessInfo.processInfo.isOperatingSystemAtLeast(
+                OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
+            ) && ModelLanguages.appleSpeechIsSupported
+        case .parakeet, .whisperTurbo:
+            true
+        }
+    }
+
+    /// The models to list, in display order.
+    public static var available: [TranscriptionModel] {
+        allCases.filter(\.isAvailable)
+    }
+
+    /// Maps names written by earlier versions onto today's models.
     ///
-    /// An existing config naming `turbo` or `tiny` must keep working rather
-    /// than failing validation and dumping the user back to defaults, so the
-    /// old names map onto the nearest tier.
+    /// Every old Whisper tier (and the Python app's eight keys) lands on
+    /// Parakeet: it beats each of them on the languages it covers. Settings
+    /// decoding then moves anyone whose language Parakeet cannot handle on to
+    /// `whisperTurbo` — that needs the language, which this function never sees.
     static func fromLegacyName(_ raw: String) -> TranscriptionModel? {
         switch raw {
-        case "tiny", "base", "small": .fast
-        case "medium", "distil-medium", "distil-large", "turbo": .balanced
-        case "large": .accurate
+        case "fast", "balanced", "accurate",
+             "tiny", "base", "small", "medium", "distil-medium", "distil-large", "turbo", "large":
+            .parakeet
         default: nil
         }
+    }
+
+    /// Whether a stored value is one of the retired names.
+    static func isLegacyName(_ raw: String) -> Bool {
+        TranscriptionModel(rawValue: raw) == nil && fromLegacyName(raw) != nil
     }
 
     public init(from decoder: Decoder) throws {
@@ -237,6 +265,7 @@ public struct Settings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init()
         transcriptionModel = try c.decodeIfPresent(TranscriptionModel.self, forKey: .transcriptionModel) ?? transcriptionModel
+        let storedModelName = try c.decodeIfPresent(String.self, forKey: .transcriptionModel)
         triggerKey = try c.decodeIfPresent(String.self, forKey: .triggerKey) ?? triggerKey
         hotKey = try c.decodeIfPresent(String.self, forKey: .hotKey) ?? hotKey
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? language
@@ -251,6 +280,36 @@ public struct Settings: Codable, Equatable, Sendable {
         phoneticCorrections = try c.decodeIfPresent([String: String].self, forKey: .phoneticCorrections) ?? phoneticCorrections
         inputDevice = try c.decodeIfPresent(String.self, forKey: .inputDevice)
         advanced = try c.decodeIfPresent(AdvancedSettings.self, forKey: .advanced) ?? advanced
+        migrateModel(storedName: storedModelName)
+    }
+
+    /// Keeps a decoded config on a model that can serve it.
+    ///
+    /// Two cases. A config from before the three-model list names a retired
+    /// Whisper tier, which maps to Parakeet — unless the configured language is
+    /// one Parakeet cannot transcribe, in which case it maps to Whisper Turbo so
+    /// the person keeps dictating in their language. And a config naming the
+    /// macOS 26 model, opened on an older macOS (a copied config file), falls
+    /// back to Parakeet by the same language rule rather than to nothing.
+    mutating func migrateModel(storedName: String?) {
+        let fromLegacy = storedName.map(TranscriptionModel.isLegacyName) ?? false
+        guard fromLegacy || !transcriptionModel.isAvailable else { return }
+        let previous = transcriptionModel
+        transcriptionModel = TranscriptionModel.parakeet.supports(language: language)
+            ? .parakeet : .whisperTurbo
+        log("config: migrated transcription_model \(storedName ?? previous.rawValue) -> \(transcriptionModel.rawValue) language=\(language)")
+    }
+
+    /// Selects a model, resetting the language to Automatic when the new
+    /// model cannot transcribe the one chosen — so dictation never runs on a
+    /// combination that produces nonsense, and the picker never shows a
+    /// language it has greyed out as the selection.
+    public mutating func select(model: TranscriptionModel) {
+        transcriptionModel = model
+        if !model.supports(language: language) {
+            log("config: language \(language) not supported by \(model.rawValue), resetting to auto")
+            language = Language.automaticCode
+        }
     }
 
     /// Parsed trigger, or nil when `triggerKey` is malformed.
@@ -276,16 +335,13 @@ public struct Settings: Codable, Equatable, Sendable {
             .map { (misheard: $0.key, correct: $0.value) }
     }
 
-    /// The language to request, or nil to let Whisper detect it.
-    ///
-    /// The Python forced `en` for its distil models, which were English-only
-    /// (legacy-python/daemon.py:1078). None of the three tiers here is English-only, so that
-    /// clamp no longer applies and the configured language is always honoured.
+    /// The language to request, or nil to let the model detect it.
     ///
     /// Optional because "Automatic" is a real choice rather than a missing
-    /// one: WhisperKit detects the language when given no code, which is what
-    /// a bilingual user wants and what a single-language user should not pay
-    /// for.
+    /// one: Whisper and Parakeet both detect the language when given no code,
+    /// which is what a bilingual user wants and what a single-language user
+    /// should not pay for. Apple's model cannot detect; its engine resolves
+    /// nil to the Mac's own language.
     public var effectiveLanguage: String? {
         language == Language.automaticCode ? nil : language
     }

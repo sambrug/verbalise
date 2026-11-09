@@ -8,7 +8,7 @@ import Testing
 /// These are the invariants the lifecycle bugs traced back to: compiles
 /// running concurrently, the same model compiled twice, a failure wedging the
 /// queue. Each is pinned here with the compile work faked, since the real one
-/// is minutes of WhisperKit.
+/// is minutes of Neural Engine work.
 @Suite("Model preparer")
 struct ModelPreparerTests {
 
@@ -59,8 +59,8 @@ struct ModelPreparerTests {
             }
         )
 
-        async let first: Void = preparer.ensurePrepared(.fast)
-        async let second: Void = preparer.ensurePrepared(.fast)
+        async let first: Void = preparer.ensurePrepared(.parakeet)
+        async let second: Void = preparer.ensurePrepared(.parakeet)
 
         // Give both callers time to reach the queue before releasing it.
         try? await Task.sleep(for: .milliseconds(50))
@@ -68,7 +68,7 @@ struct ModelPreparerTests {
         try await first
         try await second
 
-        #expect(await recorder.started == [.fast])
+        #expect(await recorder.started == [.parakeet])
     }
 
     @Test("Compiles for different models never overlap")
@@ -84,19 +84,19 @@ struct ModelPreparerTests {
             }
         )
 
-        async let first: Void = preparer.ensurePrepared(.fast)
-        async let second: Void = preparer.ensurePrepared(.balanced)
+        async let first: Void = preparer.ensurePrepared(.parakeet)
+        async let second: Void = preparer.ensurePrepared(.whisperTurbo)
 
         // While the first compile is held on the gate, the second must be
         // queued behind it, not running beside it.
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(await recorder.started == [.fast])
+        #expect(await recorder.started == [.parakeet])
 
         await gate.open()
         try await first
         try await second
 
-        #expect(await recorder.started == [.fast, .balanced])
+        #expect(await recorder.started == [.parakeet, .whisperTurbo])
         #expect(await recorder.maxConcurrent == 1)
     }
 
@@ -111,7 +111,7 @@ struct ModelPreparerTests {
             }
         )
 
-        try await preparer.ensurePrepared(.fast)
+        try await preparer.ensurePrepared(.parakeet)
 
         #expect(await recorder.started.isEmpty)
         #expect(await preparer.inFlight.isEmpty)
@@ -131,21 +131,21 @@ struct ModelPreparerTests {
             }
         )
 
-        async let first: Void = preparer.ensurePrepared(.fast)
+        async let first: Void = preparer.ensurePrepared(.parakeet)
         try? await Task.sleep(for: .milliseconds(50))
 
-        // While fast holds the queue, balanced becomes prepared by other
+        // While parakeet holds the queue, whisperTurbo becomes prepared by other
         // means (a re-download that re-stamped). Its queued compile must
         // notice and stand down rather than spend minutes proving nothing.
-        async let second: Void = preparer.ensurePrepared(.balanced)
+        async let second: Void = preparer.ensurePrepared(.whisperTurbo)
         try? await Task.sleep(for: .milliseconds(50))
-        stamped.insert(.balanced)
+        stamped.insert(.whisperTurbo)
 
         await gate.open()
         try await first
         try await second
 
-        #expect(await recorder.started == [.fast])
+        #expect(await recorder.started == [.parakeet])
         #expect(await preparer.inFlight.isEmpty)
     }
 
@@ -160,12 +160,12 @@ struct ModelPreparerTests {
         )
 
         await #expect(throws: Failure.self) {
-            try await preparer.ensurePrepared(.fast)
+            try await preparer.ensurePrepared(.parakeet)
         }
         #expect(await preparer.inFlight.isEmpty)
 
         // The failure is not sticky: the next ask compiles again.
-        try await preparer.ensurePrepared(.fast)
+        try await preparer.ensurePrepared(.parakeet)
         #expect(attempts.value == 2)
     }
 
@@ -177,17 +177,17 @@ struct ModelPreparerTests {
             compile: { model in
                 await recorder.enter(model)
                 await recorder.exit()
-                if model == .fast { throw Failure() }
+                if model == .parakeet { throw Failure() }
             }
         )
 
-        let first = Task { try await preparer.ensurePrepared(.fast) }
-        let second = Task { try await preparer.ensurePrepared(.balanced) }
+        let first = Task { try await preparer.ensurePrepared(.parakeet) }
+        let second = Task { try await preparer.ensurePrepared(.whisperTurbo) }
 
         await #expect(throws: Failure.self) { try await first.value }
         try await second.value
 
-        #expect(await recorder.started == [.fast, .balanced])
+        #expect(await recorder.started == [.parakeet, .whisperTurbo])
     }
 
     @Test("inFlight reports queued and running models, then empties")
@@ -200,13 +200,13 @@ struct ModelPreparerTests {
             onChange: { snapshots.append($0) }
         )
 
-        async let first: Void = preparer.ensurePrepared(.fast)
-        async let second: Void = preparer.ensurePrepared(.balanced)
+        async let first: Void = preparer.ensurePrepared(.parakeet)
+        async let second: Void = preparer.ensurePrepared(.whisperTurbo)
         try? await Task.sleep(for: .milliseconds(50))
 
         // Both the running compile and the queued one count as in flight:
         // each is committed work someone is waiting on.
-        #expect(await preparer.inFlight == [.fast, .balanced])
+        #expect(await preparer.inFlight == [.parakeet, .whisperTurbo])
 
         await gate.open()
         try await first

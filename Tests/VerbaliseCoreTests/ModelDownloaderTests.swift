@@ -17,8 +17,8 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let first = Task { try await downloader.ensureDownloaded(.accurate) }
-        let second = Task { try await downloader.ensureDownloaded(.accurate) }
+        let first = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
+        let second = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
 
         try? await Task.sleep(for: .milliseconds(50))
         script.finishCurrent()
@@ -37,7 +37,7 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        try await downloader.ensureDownloaded(.accurate)
+        try await downloader.ensureDownloaded(.whisperTurbo)
 
         #expect(script.invocations == 0)
         #expect(await downloader.inFlight.isEmpty)
@@ -52,18 +52,18 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let task = Task { try await downloader.ensureDownloaded(.accurate) }
+        let task = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
 
         script.report(0)
         try? await Task.sleep(for: .milliseconds(50))
         // A zero fraction means the total is still unknown, which the row
         // draws as an indeterminate bar rather than one pinned at 0%.
-        #expect(await downloader.inFlight[.accurate] == Double??.some(nil))
+        #expect(await downloader.inFlight[.whisperTurbo] == Double??.some(nil))
 
         script.report(0.4)
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(await downloader.inFlight[.accurate] == 0.4)
+        #expect(await downloader.inFlight[.whisperTurbo] == 0.4)
 
         script.finishCurrent()
         try await task.value
@@ -79,10 +79,10 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let waiter = Task { try await downloader.ensureDownloaded(.accurate) }
+        let waiter = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
 
-        await downloader.cancel(.accurate)
+        await downloader.cancel(.whisperTurbo)
         // The row clears the moment the user asks, not when the transfer
         // gets around to unwinding.
         #expect(await downloader.inFlight.isEmpty)
@@ -91,7 +91,7 @@ struct ModelDownloaderTests {
         await #expect(throws: CancellationError.self) { try await waiter.value }
 
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(script.partialsRemoved == [.accurate])
+        #expect(script.partialsRemoved == [.whisperTurbo])
     }
 
     @Test("A restart while the cancelled transfer unwinds keeps its files")
@@ -103,14 +103,14 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let first = Task { try await downloader.ensureDownloaded(.accurate) }
+        let first = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
-        await downloader.cancel(.accurate)
+        await downloader.cancel(.whisperTurbo)
 
         // The user clicks Download again before the cancelled transfer has
         // unwound. The pending cleanup must notice and leave the fresh
         // download's files alone.
-        let second = Task { try await downloader.ensureDownloaded(.accurate) }
+        let second = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
         #expect(script.invocations == 2)
 
@@ -138,15 +138,15 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let waiter = Task { try await downloader.ensureDownloaded(.fast) }
+        let waiter = Task { try await downloader.ensureDownloaded(.parakeet) }
         try? await Task.sleep(for: .milliseconds(50))
 
-        await downloader.cancel(.fast)
+        await downloader.cancel(.parakeet)
         script.finishCurrent()   // The transfer completes as if never cancelled.
 
         await #expect(throws: CancellationError.self) { try await waiter.value }
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(script.partialsRemoved == [.fast])
+        #expect(script.partialsRemoved == [.parakeet])
     }
 
     @Test("Progress from a cancelled transfer cannot repaint the row")
@@ -158,10 +158,10 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let waiter = Task { try await downloader.ensureDownloaded(.accurate) }
+        let waiter = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
 
-        await downloader.cancel(.accurate)
+        await downloader.cancel(.whisperTurbo)
 
         // The dying transfer reports one last time on its way out.
         script.report(0.9)
@@ -181,13 +181,13 @@ struct ModelDownloaderTests {
             removePartial: { script.notePartialRemoved($0) }
         )
 
-        let first = Task { try await downloader.ensureDownloaded(.accurate) }
+        let first = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
         script.finishCurrent()
         await #expect(throws: Failure.self) { try await first.value }
         #expect(await downloader.inFlight.isEmpty)
 
-        let second = Task { try await downloader.ensureDownloaded(.accurate) }
+        let second = Task { try await downloader.ensureDownloaded(.whisperTurbo) }
         try? await Task.sleep(for: .milliseconds(50))
         script.finishCurrent()
         try await second.value
