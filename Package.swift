@@ -69,6 +69,17 @@ let package = Package(
             dependencies: ["VerbaliseCore", "VerbaliseSpeech"]
         ),
 
+        // Developer tool, not shipped: times the speech models on a set of
+        // clips through the app's own transcription path.
+        .executableTarget(
+            name: "VerbaliseBench",
+            dependencies: [
+                "VerbaliseCore",
+                "VerbaliseSpeech",
+                .product(name: "FluidAudio", package: "FluidAudio"),
+            ]
+        ),
+
         .testTarget(
             name: "VerbaliseCoreTests",
             dependencies: ["VerbaliseCore"],
