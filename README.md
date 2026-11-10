@@ -10,18 +10,24 @@ Requires macOS 14 or later on Apple Silicon.
 ## Install
 
 ```bash
-make signing-cert   # once per machine
+make signing-cert                  # once per machine
+./scripts/fetch-default-model.sh   # optional: bundle Parakeet Ultra (~630 MB)
 make app
 make install
 ```
+
+Without the fetch step the app still works; it downloads the default model on
+first launch instead of shipping with it. If `make install` reports
+"Permission denied", macOS is blocking your terminal from replacing an app:
+allow it under System Settings ▸ Privacy & Security ▸ App Management.
 
 Open it, grant the three permissions it asks for, and a waveform icon appears
 in the menu bar.
 
 The first time a speech model is used, macOS compiles it for the Neural
-Engine — a one-off step that takes a few minutes per model. The menu bar icon
-pulses gently while it happens, and the menu says what's going on. After that,
-loads take seconds.
+Engine — a one-off step that takes about ten seconds for Parakeet and a few
+minutes for Whisper. The menu bar icon pulses gently while it happens, and the
+menu says what's going on. After that, loads take a fraction of a second.
 
 ## Using it
 
@@ -79,7 +85,7 @@ Settings ▸ General ▸ Open Configuration File, or:
 
 | Setting | Default | |
 |---|---|---|
-| `transcription_model` | `balanced` | `fast`, `balanced` or `accurate` |
+| `transcription_model` | `parakeet` | `apple_speech`, `parakeet` or `whisper_turbo`; the old `fast`, `balanced` and `accurate` move to `parakeet` (or `whisper_turbo` for a language Parakeet lacks) |
 | `trigger_key` | `alt_r+shift_r` | Single key or combination, e.g. `shift_r` |
 | `language` | `en` | ISO 639-1 code, or `auto` |
 | `min_duration` | `0.5` | Shorter recordings are discarded |
@@ -162,7 +168,22 @@ make xcodeproj   # generate an .xcodeproj (needs xcodegen)
 ```
 
 SwiftPM builds and tests everything without Xcode. The Xcode project is only
-needed for an App Store archive.
+needed for an App Store archive. Under the Command Line Tools the scripts build
+against the macOS 26 SDK: the macOS 27 SDK's SwiftUI needs macro plugins that
+only Xcode ships.
+
+To compare speech models on speed and accuracy, `VerbaliseBench` runs a set of
+clips through the app's own transcription path:
+
+```bash
+swift run -c release VerbaliseBench manifest.json out/ parakeet whisper_turbo
+```
+
+The manifest lists clips (16 kHz WAV) with their reference text; each model
+writes its transcripts and per-clip timings to `out/` for scoring. On a
+350-clip set (LibriSpeech and FLEURS, November 2026) Parakeet Ultra made 3.4%
+word errors at 141x realtime, Whisper Large v3 Turbo 4.2% at 4.7x, and Apple
+SpeechAnalyzer 4.3% at 28x.
 
 ## Licence
 

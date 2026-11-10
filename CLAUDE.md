@@ -38,7 +38,15 @@ make install        # copy it to /Applications/Verbalise.app
 
 `/Applications` is writable by the `admin` group without `sudo` on a normal
 single-admin-user Mac — check with `ls -ld /Applications` before assuming
-`sudo` is required.
+`sudo` is required. Replacing the installed app is a separate matter: macOS
+App Management blocks a process without that permission from deleting the
+bundle (`rm` fails with "Permission denied" after emptying it). Copying the
+new build into the existing `Verbalise.app` folder works without it.
+
+`./scripts/fetch-default-model.sh` stages Parakeet Ultra into
+`Resources/Models` so `make app` bundles it; without it the app downloads the
+model on first launch. Under the Command Line Tools the build and test scripts
+pin the macOS 26 SDK (see `scripts/clt-sdk.sh`).
 
 Run `make test` after any change to Sources/ — it covers real failure modes
 (wedged audio devices, dead mics, stalled recordings), not just happy paths.
