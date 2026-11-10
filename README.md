@@ -60,7 +60,8 @@ again.
 | Permissions | The three grants |
 
 Three models are available: Built-in (Apple SpeechAnalyzer, macOS 26 and
-later), Fast and accurate (NVIDIA Parakeet TDT 0.6B v3, included with the app)
+later), Fast and accurate (Moondream Parakeet Ultra, a retrained NVIDIA Parakeet TDT 0.6B v3,
+included with the app)
 and All languages (OpenAI Whisper Large v3 Turbo). Built-in and Fast and
 accurate cover fewer languages; the language picker greys out the rest while
 either is selected. Models download and compile in the background, and
@@ -172,4 +173,5 @@ needed for an App Store archive.
 | [WhisperKit](https://github.com/argmaxinc/WhisperKit) | MIT, © 2024 argmax, inc. |
 | Whisper models | MIT, © OpenAI |
 | [FluidAudio](https://github.com/FluidInference/FluidAudio) | Apache 2.0, © FluidInference |
-| [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) and [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) models, Core ML conversions by [FluidInference](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) | CC BY 4.0, © NVIDIA |
+| [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) model, post-trained from NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3); Core ML conversion by [FluidInference](https://huggingface.co/FluidInference/parakeet-ultra-coreml) | CC BY 4.0, © Moondream and NVIDIA |
+| [Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) model (vocabulary boosting), Core ML conversion by [FluidInference](https://huggingface.co/FluidInference/parakeet-ctc-110m-coreml) | CC BY 4.0, © NVIDIA |

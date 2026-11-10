@@ -280,7 +280,7 @@ struct ModelCatalogTests {
         #expect(row(.parakeet).title == "Fast and accurate")
         #expect(
             row(.parakeet).detail
-                == "Quickest and most accurate · NVIDIA Parakeet TDT 0.6B v3 · 483 MB"
+                == "Quickest and most accurate · Moondream Parakeet Ultra · 632 MB"
         )
 
         #expect(row(.whisperTurbo).title == "All languages")
@@ -295,7 +295,7 @@ struct ModelCatalogTests {
         let rows = ModelCatalog.rows(active: .parakeet, downloaded: [.parakeet])
         let parakeet = rows.first { $0.model == .parakeet }
         #expect(parakeet?.title == "Fast and accurate")
-        #expect(parakeet?.detail == "Quickest and most accurate · NVIDIA Parakeet TDT 0.6B v3 · 483 MB")
+        #expect(parakeet?.detail == "Quickest and most accurate · Moondream Parakeet Ultra · 632 MB")
         let turbo = rows.first { $0.model == .whisperTurbo }
         #expect(turbo?.title == "All languages")
         #expect(turbo?.detail == "Every language, slower · OpenAI Whisper Large v3 Turbo · 954 MB")
@@ -316,7 +316,7 @@ struct ModelCatalogTests {
         // its own says nothing to someone who does not already know what is
         // under the app.
         #expect(TranscriptionModel.appleSpeech.variantName.hasPrefix("Apple "))
-        #expect(TranscriptionModel.parakeet.variantName.hasPrefix("NVIDIA "))
+        #expect(TranscriptionModel.parakeet.variantName.hasPrefix("Moondream "))
         #expect(TranscriptionModel.whisperTurbo.variantName.hasPrefix("OpenAI "))
     }
 
@@ -340,7 +340,7 @@ struct ModelCatalogTests {
         )
         #expect(
             ModelCatalog.progressText(for: .parakeet, fraction: 0.4)
-                == "193 of 483 MB downloaded"
+                == "253 of 632 MB downloaded"
         )
     }
 

@@ -28,13 +28,13 @@ public enum TranscriptionModel: String, CaseIterable, Codable, Sendable {
     }
 
     /// Roughly what the download costs. Parakeet's figure is the sum of the
-    /// four files FluidAudio fetches for v3 (preprocessor, 6-bit encoder,
-    /// decoder, joint) as listed on Hugging Face on 2026-11-08; Whisper's is in
+    /// four files FluidAudio fetches for Ultra (preprocessor, int8 encoder,
+    /// decoder, joint) as listed on Hugging Face on 2026-11-09; Whisper's is in
     /// the WhisperKit folder name. Apple's model is part of macOS, so zero.
     public var approximateDownloadBytes: Int64 {
         switch self {
         case .appleSpeech: 0
-        case .parakeet: 483_000_000
+        case .parakeet: 632_000_000
         case .whisperTurbo: 954_000_000
         }
     }
@@ -51,7 +51,7 @@ public enum TranscriptionModel: String, CaseIterable, Codable, Sendable {
     public var variantName: String {
         switch self {
         case .appleSpeech: "Apple SpeechAnalyzer"
-        case .parakeet: "NVIDIA Parakeet TDT 0.6B v3"
+        case .parakeet: "Moondream Parakeet Ultra"
         case .whisperTurbo: "OpenAI Whisper Large v3 Turbo"
         }
     }
@@ -70,7 +70,7 @@ public enum TranscriptionModel: String, CaseIterable, Codable, Sendable {
     public var logName: String {
         switch self {
         case .appleSpeech: "apple-speechanalyzer"
-        case .parakeet: "parakeet-tdt-0.6b-v3"
+        case .parakeet: "parakeet-ultra"
         case .whisperTurbo: Self.whisperTurboVariant
         }
     }

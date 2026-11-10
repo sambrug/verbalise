@@ -3,7 +3,7 @@
 # Download the bundled speech model into Resources/Models so build-app.sh can
 # copy it into the .app (plan §4).
 #
-# The app ships with exactly one model — Parakeet, "Fast and accurate" — so a
+# The app ships with exactly one model — Parakeet Ultra, "Fast and accurate" — so a
 # fresh install can dictate immediately instead of waiting on a download.
 # Whisper Turbo downloads on demand the first time it is selected, and Apple's
 # model is part of macOS, which is why only one is fetched here.
@@ -29,7 +29,7 @@ if [ ! -x "$BINARY" ]; then
     exit 1
 fi
 
-# Roughly 500MB, and a full disk mid-download leaves a partial model behind.
+# Roughly 650MB, and a full disk mid-download leaves a partial model behind.
 AVAILABLE_GB=$(df -g . | awk 'NR==2 {print $4}')
 if [ "${AVAILABLE_GB:-0}" -lt 5 ]; then
     echo "error: only ${AVAILABLE_GB}GB free; need at least 5GB headroom." >&2

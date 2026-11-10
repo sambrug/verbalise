@@ -143,11 +143,12 @@ public actor TranscriptionEngine: Transcriber {
         }
     }
 
-    /// One-off housekeeping at launch: deletes the retired Whisper tiers'
-    /// files, and asks macOS which languages its model handles so the
+    /// One-off housekeeping at launch: deletes retired models' files (the old
+    /// Whisper tiers, and Parakeet v3 from before Ultra), and asks macOS which languages its model handles so the
     /// language picker can grey out the rest.
     public nonisolated static func launchHousekeeping() async {
         ModelStorage.removeRetiredWhisperModels()
+        ModelStorage.removeRetiredParakeetModels()
         if #available(macOS 26, *) {
             await AppleSpeechBackend.discoverLanguages()
         } else {

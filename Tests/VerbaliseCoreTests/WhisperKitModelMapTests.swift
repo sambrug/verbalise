@@ -107,7 +107,7 @@ struct WhisperKitModelMapTests {
         #expect(TranscriptionModel.appleSpeech.approximateDownloadBytes == 0)
         #expect(TranscriptionModel.appleSpeech.approximateDownloadSize == "-")
         // Every other model has a real size to show.
-        #expect(TranscriptionModel.parakeet.approximateDownloadSize == "483 MB")
+        #expect(TranscriptionModel.parakeet.approximateDownloadSize == "632 MB")
         #expect(TranscriptionModel.whisperTurbo.approximateDownloadSize == "954 MB")
     }
 }

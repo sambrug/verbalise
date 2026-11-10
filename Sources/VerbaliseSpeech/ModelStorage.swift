@@ -104,9 +104,24 @@ enum ModelStorage {
         case .appleSpeech:
             return nil
         case .parakeet:
-            return AsrModels.modelsExist(at: downloaded, version: .v3) ? downloaded : nil
+            return AsrModels.modelsExist(at: downloaded, version: ParakeetBackend.version) ? downloaded : nil
         case .whisperTurbo:
             return ModelFolder.isComplete(downloaded) ? downloaded : nil
+        }
+    }
+
+    /// Deletes Parakeet v3 folders left by earlier builds of this branch.
+    static func removeRetiredParakeetModels() {
+        for name in TranscriptionModel.retiredParakeetFolders {
+            guard let folder = fluidAudioBase?.appendingPathComponent(name, isDirectory: true),
+                  FileManager.default.fileExists(atPath: folder.path)
+            else { continue }
+            do {
+                try FileManager.default.removeItem(at: folder)
+                log("model: removed retired \(name)")
+            } catch {
+                log("model: could not remove retired \(name) — \(error.localizedDescription)")
+            }
         }
     }
 

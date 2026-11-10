@@ -3,8 +3,13 @@ import Foundation
 import os
 import VerbaliseCore
 
-/// NVIDIA Parakeet TDT 0.6B v3 through FluidAudio — the "Fast and accurate"
-/// model, bundled with the app.
+/// Parakeet Ultra through FluidAudio — the "Fast and accurate" model, bundled
+/// with the app.
+///
+/// Ultra is Moondream's post-training of NVIDIA's Parakeet TDT 0.6B v3: same
+/// architecture, languages and decoder contract, new weights. On this
+/// project's benchmark (350 clips, 2026-11-09) it made about 9% fewer word
+/// errors than v3 at the same speed, for 150 MB more download.
 actor ParakeetBackend: SpeechBackend {
 
     private let manager: AsrManager
@@ -20,11 +25,13 @@ actor ParakeetBackend: SpeechBackend {
         self.manager = manager
     }
 
+    static let version: AsrModelVersion = .ultra
+
     /// Loads from a folder that is already on disk — bundled or downloaded —
     /// without any network access. `loadLocal` reads that exact folder;
     /// `load(from:)` would resolve and possibly re-fetch the repository.
     static func load(folder: URL) async throws -> ParakeetBackend {
-        let models = try AsrModels.loadLocal(from: folder, version: .v3)
+        let models = try AsrModels.loadLocal(from: folder, version: version)
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
         return ParakeetBackend(manager)
@@ -33,7 +40,7 @@ actor ParakeetBackend: SpeechBackend {
     /// The one-off Neural Engine compile: loading each component once is
     /// what populates macOS's compile cache, so the next load takes seconds.
     static func compile(folder: URL) async throws {
-        let models = try AsrModels.loadLocal(from: folder, version: .v3)
+        let models = try AsrModels.loadLocal(from: folder, version: version)
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
         await manager.cleanup()
@@ -46,7 +53,7 @@ actor ParakeetBackend: SpeechBackend {
         let progress = SequentialProgress(weights: Self.downloadWeights, report: report)
         _ = try await AsrModels.download(
             to: folder,
-            version: .v3,
+            version: version,
             progressHandler: { progress.update($0.fractionCompleted) }
         )
     }
@@ -55,7 +62,7 @@ actor ParakeetBackend: SpeechBackend {
     /// reporting its own 0...1, so the bar would empty and refill four times.
     /// Weighted by size (preprocessor, encoder, decoder, joint) the pieces
     /// add up to one bar that only moves forward.
-    private static let downloadWeights: [Double] = [0.5, 446.2, 23.6, 12.7]
+    private static let downloadWeights: [Double] = [0.5, 595.2, 23.6, 12.7]
 
     func transcribe(_ audio: [Float], settings: Settings) async throws -> String {
         var state = TdtDecoderState.make()

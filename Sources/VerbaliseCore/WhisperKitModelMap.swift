@@ -6,9 +6,9 @@ import Foundation
 /// `argmaxinc/whisperkit-coreml` on 2026-08-14: the compressed Turbo build,
 /// ~954 MB against the full-precision ~3 GB, for marginally lower accuracy.
 /// The Parakeet folder is the one FluidAudio downloads the
-/// `FluidInference/parakeet-tdt-0.6b-v3-coreml` repository into — its
-/// `folderName`, without the `-coreml` suffix — and the name the bundled copy
-/// is staged under, so both load through the same path.
+/// `FluidInference/parakeet-ultra-coreml` repository into — its `folderName`
+/// — and the name the bundled copy is staged under, so both load through the
+/// same path.
 extension TranscriptionModel {
 
     /// The WhisperKit variant behind `whisperTurbo`.
@@ -22,12 +22,18 @@ extension TranscriptionModel {
         "openai_whisper-large-v3",
     ]
 
+    /// FluidAudio folders earlier builds of this branch downloaded for
+    /// Parakeet v3, before the switch to Ultra. Deleted on launch.
+    public static let retiredParakeetFolders = [
+        "parakeet-tdt-0.6b-v3",
+    ]
+
     /// The model's folder name, or nil for Apple's model, whose files macOS
     /// manages itself.
     public var folderName: String? {
         switch self {
         case .appleSpeech: nil
-        case .parakeet: "parakeet-tdt-0.6b-v3"
+        case .parakeet: "parakeet-ultra"
         case .whisperTurbo: Self.whisperTurboVariant
         }
     }

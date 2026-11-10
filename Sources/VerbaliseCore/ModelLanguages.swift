@@ -9,8 +9,8 @@ import os
 /// once at launch and the picker reads it synchronously.
 public enum ModelLanguages {
 
-    /// The 25 European languages NVIDIA trained Parakeet TDT 0.6B v3 on,
-    /// as ISO 639-1 codes.
+    /// The 25 European languages NVIDIA trained Parakeet TDT 0.6B v3 on —
+    /// unchanged in Moondream's Ultra post-training — as ISO 639-1 codes.
     public static let parakeet: Set<String> = [
         "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu",
         "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
