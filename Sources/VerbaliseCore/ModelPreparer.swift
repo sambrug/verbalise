@@ -88,13 +88,20 @@ public actor ModelPreparer {
         // the caller that started it is still waiting.
         Task {
             let result = await task.result
-            finish(model, result: result)
+            finish(model, task: task, result: result)
         }
 
-        try await task.value
+        // And again here, so the caller never returns while the model still
+        // reads as compiling: the bookkeeping task above can be scheduled
+        // after this one resumes, which left `inFlight` briefly stale (and a
+        // test that checked it flaky). Whichever runs first does the work.
+        let result = await task.result
+        finish(model, task: task, result: result)
+        try result.get()
     }
 
-    private func finish(_ model: TranscriptionModel, result: Result<Void, Error>) {
+    private func finish(_ model: TranscriptionModel, task: Task<Void, Error>, result: Result<Void, Error>) {
+        guard tasks[model] == task else { return }
         tasks[model] = nil
         inFlight.remove(model)
         if case .failure(let error) = result {
