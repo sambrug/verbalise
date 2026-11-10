@@ -103,6 +103,14 @@ func ultra() async throws -> Transcribe {
 
 
 let args = CommandLine.arguments
+
+// `--prefetch-ultra` downloads Parakeet Ultra and exits, so the download can
+// run alongside a benchmark of the other models without touching its timings.
+if args.contains("--prefetch-ultra") {
+    _ = try await AsrModels.download(version: .ultra)
+    print("ultra downloaded")
+    exit(0)
+}
 guard args.count >= 3 else {
     print("usage: VerbaliseBench <manifest.json> <out-dir> [apple_speech parakeet whisper_turbo parakeet_ultra]")
     exit(2)
